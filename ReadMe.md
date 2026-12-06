@@ -6,7 +6,7 @@ NewStart is a web application designed to help newcomers and community members f
 
 The application provides information about organizations offering employment assistance, settlement services, language programs, housing support, healthcare, and other community services.
 
-The website is developed using Node.js, Express.js, and EJS. It uses a JSON dataset to store community resource information and allows users to search, filter, browse, and view individual resource details.
+The website is developed using Node.js, Express.js, EJS, and Sequelize. It reads community resource information from Neon PostgreSQL and allows users to search, filter, browse, and view individual resource details.
 
 ### Main Features
 
@@ -34,17 +34,19 @@ The website is developed using Node.js, Express.js, and EJS. It uses a JSON data
 | ---------- | --------------------------------- |
 | Node.js    | JavaScript runtime environment    |
 | Express.js | Server-side framework and routing |
+| Sequelize | PostgreSQL ORM for database models and CRUD |
 | EJS        | Dynamic webpage rendering         |
 | JavaScript | Application functionality         |
 | HTML5      | Website structure                 |
 | CSS3       | Website styling                   |
-| JSON       | Community resource data storage   |
+| Neon PostgreSQL | Runtime community resource storage |
+| JSON       | Source data for import and preparation   |
 | Git        | Version control                   |
 | GitHub     | Source code repository            |
 
 ## 4. Dataset Source
 
-The application uses a JSON dataset stored locally in the project.
+The application has a JSON source dataset stored locally for migration and preparation. Runtime resource routes use Neon PostgreSQL through Sequelize.
 
 **Dataset file:** `data/resources.json`
 
@@ -70,7 +72,18 @@ The data comes from the City of Toronto Open Data newcomer services dataset:
 
 `https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search?resource_id=7298a558-16f6-4477-ada8-29a1c848aebe&limit=1000`
 
-`scripts/prepare-data.js` downloaded and cleaned this data once and saved it as `data/resources.json`. The running Express app only reads the local JSON file; it does not call the external API.
+`scripts/prepare-data.js` downloaded and cleaned this data once and saved it as `data/resources.json`. The running Express app reads resources from PostgreSQL; it does not call the external API or use that JSON file as its runtime resource store. `data/guides.json` provides static guide content.
+
+### Neon PostgreSQL (Part 3)
+
+`scripts/import-to-neon.js` loads `data/resources.json` into a `resources` table in Neon. The `location` and `contact` objects become columns, and `languages`/`tags` become `TEXT[]` columns. Put the connection string in an untracked `.env` file as `DATABASE_URL=...`, then run:
+
+```
+npm run import-neon
+```
+
+You can run the script more than once safely, because it upserts on `id`.
+Importing again overwrites the corresponding database records with values from the JSON file.
 
 ## 5. Installation and Setup
 
@@ -105,7 +118,11 @@ npm install
 
 This command installs the dependencies specified in `package.json`, including Express and EJS.
 
-### Step 4: Start the application
+### Step 4: Configure the database
+
+Set `DATABASE_URL` in an untracked `.env` file to your Neon PostgreSQL connection string. Never commit or share the password. If the database has not been populated, run `npm run import-neon` first.
+
+### Step 5: Start the application
 
 ```
 npm start
@@ -119,7 +136,7 @@ The terminal should display:
 NewStart is running at http://localhost:3000
 ```
 
-### Step 5: Open the website
+### Step 6: Open the website
 
 Open your browser and navigate to:
 
@@ -141,6 +158,11 @@ API routes allow users or external applications to retrieve community resource i
 | GET         | `/api/resources`     | Retrieves all resources or filtered resources. |
 | GET         | `/api/resources/:id` | Retrieves a specific resource using its ID.    |
 | GET         | `/api/search`        | Searches resources using a required keyword.   |
+| POST        | `/api/resources`     | Creates a resource from a JSON body.            |
+| PUT         | `/api/resources/:id` | Updates an existing resource.                  |
+| DELETE      | `/api/resources/:id` | Deletes a resource.                            |
+
+The write routes are currently unauthenticated and should not be exposed publicly until access controls are implemented.
 
 #### API Route Details
 
@@ -291,7 +313,7 @@ For unmatched API routes, the application returns a JSON error response instead.
 
 ## 7. JSON Record Structure
 
-The application stores community resource information in `data/resources.json`.
+The original import dataset is stored in `data/resources.json`. The API returns resources in the same nested shape, reconstructed from PostgreSQL columns.
 
 Each resource is represented as a JSON object.
 
@@ -427,7 +449,7 @@ Users can search and filter resources using:
 - **Area:** Filters resources by municipality or neighbourhood.
 - **Sorting:** Arranges results alphabetically by organization name when `sort=name` is selected.
 
-The `searchOptions()` function dynamically generates the available categories, languages, and municipalities from the JSON dataset.
+`services/resource-search.js` builds category, language, and municipality options from the database-backed results and static guides. Filtering currently happens in application memory after reading the records.
 
 ## 9. Error Handling
 
@@ -439,7 +461,7 @@ The application includes error handling for different situations.
 | Missing keyword in API search  | 400                       | JSON error message                   |
 | Invalid API endpoint           | 404                       | API route not found                  |
 | Invalid webpage URL            | 404                       | Custom 404 EJS page                  |
-| Dataset loading failure        | Application startup error | Error message describing the problem |
+| Database connection failure    | Application startup error | Error message describing the problem |
 
 ## 10. Project Folder Structure
 
@@ -449,10 +471,22 @@ The project structure is:
 NewStart/
 │
 ├── server.js
+├── app.js
 ├── package.json
 ├── package-lock.json
 ├── ReadMe.md
 ├── index.html            (original Part 1 static prototype)
+│
+├── config/
+│   └── database.js       (Sequelize connection)
+├── models/
+│   └── resource.js       (Sequelize model and response mapping)
+├── routes/
+│   ├── api.js            (JSON API and CRUD routes)
+│   └── pages.js          (EJS page and search routes)
+├── services/
+│   ├── resources.js      (database reads and input mapping)
+│   └── resource-search.js (filters, guides, and postal areas)
 │
 ├── data/
 │   ├── resources.json
@@ -460,7 +494,11 @@ NewStart/
 │
 ├── scripts/
 │   ├── prepare-data.js
-│   └── validate-data.js
+│   ├── validate-data.js
+│   └── import-to-neon.js
+│
+├── tests/
+│   └── app.test.js       (route tests with a mocked database)
 │
 ├── views/
 │   ├── home.ejs
@@ -483,32 +521,9 @@ Static files are served from `public/`, which works both locally and on Vercel.
 
 ## 11. Dependencies
 
-The application requires the following Node.js packages:
+Install the dependencies listed in `package.json` with `npm install`. Express handles routing, EJS renders pages, Sequelize and pg connect to PostgreSQL, and dotenv loads local configuration.
 
-- Express – Web application framework.
-- EJS – Embedded JavaScript templating engine.
-
-Install dependencies using:
-
-```
-npm install express ejs
-```
-
-The project should also have a start script in `package.json`:
-
-```
-{
-  "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "express": "^4.21.0",
-    "ejs": "^3.1.10"
-  }
-}
-```
-
-Use the actual dependency versions in your existing `package.json` if they differ.
+Run `npm test` for route tests. These use an in-memory model stub and do not write to Neon.
 
 ## 12. Deployment (Vercel)
 
@@ -523,6 +538,6 @@ Vercel runs `server.js` as a single function and serves files in `public/` from 
 
 NewStart provides a centralized platform for discovering community resources and support services.
 
-By combining Node.js, Express.js, EJS, and JSON, the application provides both a user-friendly website and REST API endpoints for accessing community resource information.
+By combining Node.js, Express.js, EJS, Sequelize, and PostgreSQL, the application provides both a user-friendly website and REST API endpoints for accessing community resource information.
 
 The application supports searching, filtering, and viewing community organizations to help users identify services that meet their needs.
