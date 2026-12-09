@@ -22,6 +22,11 @@
             <a class="button-link secondary-link" href="/resources">Browse all resources</a>
         </div>
         <p class="source-note">Data source: City of Toronto Open Data, stored in Neon PostgreSQL.</p>
+        <% if (user) { %>
+            <p><a href="/dashboard">My account (<%= user.name %>)</a></p>
+        <% } else { %>
+            <p><a href="/login">Log in</a> or <a href="/register">register</a> to rate services.</p>
+        <% } %>
     </main>
 </body>
 </html>
