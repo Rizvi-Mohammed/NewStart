@@ -8,7 +8,8 @@
     "test": "node --test",
     "prepare-data": "node scripts/prepare-data.js",
     "validate-data": "node scripts/validate-data.js",
-    "import-neon": "node scripts/import-to-neon.js"
+    "import-neon": "node scripts/import-to-neon.js",
+    "setup-auth": "node scripts/setup-auth-tables.js"
   },
   "keywords": [
     "express",
@@ -23,9 +24,12 @@
     "node": ">=20"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "connect-session-sequelize": "^8.0.6",
     "dotenv": "^18.0.10",
     "ejs": "^3.1.10",
     "express": "^5.1.0",
+    "express-session": "^1.19.0",
     "pg": "^8.23.1",
     "sequelize": "^6.37.8"
   }
