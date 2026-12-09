@@ -635,3 +635,38 @@ details[open] > summary.map-button::after {
         gap: 14px;
     }
 }
+.admin-tabs {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    border-bottom: 2px solid var(--line);
+    margin-bottom: 20px;
+}
+
+.admin-tabs a {
+    padding: 10px 16px;
+    color: var(--teal-dark);
+    text-decoration: none;
+    font-weight: 600;
+    border-bottom: 3px solid transparent;
+}
+
+.admin-tabs a.active {
+    border-bottom-color: var(--teal);
+}
+
+.admin-tabs form {
+    margin-left: auto;
+}
+
+.rating-box {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--amber-pale);
+    border-radius: 8px;
+}
+
+.rating-badge {
+    background: var(--amber-pale);
+    color: var(--ink);
+}
