@@ -122,6 +122,21 @@ This command installs the dependencies specified in `package.json`, including Ex
 
 Set `DATABASE_URL` in an untracked `.env` file to your Neon PostgreSQL connection string. Never commit or share the password. If the database has not been populated, run `npm run import-neon` first.
 
+For login, also add `SESSION_SECRET` (any long random string) and `ADMIN_EMAIL` (the email that becomes the admin when it registers). Then create the `users`, `ratings`, and `Sessions` tables once:
+
+```
+npm run setup-auth
+```
+
+### Login and roles
+
+Searching and browsing never require an account.
+
+- **Normal users** register at `/register`, log in, and rate any service from 1 to 5 stars on its detail page. Each user has one rating per service and can change it. The service's average rating is shown on that page.
+- **Admin**: whoever registers with `ADMIN_EMAIL` is the admin. After logging in, the admin is taken to `/admin`, which has two tabs: a list of all resources (with Remove buttons) and a form to add a resource. Admins do not rate services.
+
+Passwords are hashed with bcrypt. Sessions are stored in Postgres with `express-session`, so logins keep working on Vercel.
+
 ### Step 5: Start the application
 
 ```
@@ -162,7 +177,7 @@ API routes allow users or external applications to retrieve community resource i
 | PUT         | `/api/resources/:id` | Updates an existing resource.                  |
 | DELETE      | `/api/resources/:id` | Deletes a resource.                            |
 
-The write routes are currently unauthenticated and should not be exposed publicly until access controls are implemented.
+The write routes (POST, PUT, DELETE) require an admin login and return `401` otherwise.
 
 #### API Route Details
 
@@ -253,6 +268,14 @@ EJS routes render dynamic HTML pages using the templates stored in the `views` d
 | GET         | `/search`         | `search.ejs`          | Displays the search page.                                 |
 | POST        | `/search`         | `search.ejs`          | Processes keyword searches or the 4-step finder (language, category, postal code, age group) and displays matching results. |
 | GET         | Any unmatched URL | `404.ejs`             | Displays the not-found webpage.                           |
+| GET/POST    | `/register`       | `register.ejs`        | Creates an account.                                       |
+| GET/POST    | `/login`          | `login.ejs`           | Logs in and starts a session.                             |
+| POST        | `/logout`         | –                     | Ends the session.                                         |
+| GET         | `/dashboard`      | `dashboard.ejs`       | Logged-in user's account page (login required).           |
+| POST        | `/resources/:id/rating` | –               | Saves the user's 1–5 star rating for one service.         |
+| GET         | `/admin`          | `admin.ejs`           | Admin page with two tabs: all resources (`/admin`) and add a resource (`/admin?tab=add`). |
+| POST        | `/admin/resources`| –                     | Adds a resource (admin only).                             |
+| POST        | `/admin/resources/:id/delete` | –         | Removes a resource (admin only).                          |
 
 #### EJS Route Details
 
@@ -533,6 +556,8 @@ The app is deployed with Vercel's GitHub integration:
 - Every other branch and pull request gets its own preview URL.
 
 Vercel runs `server.js` as a single function and serves files in `public/` from its CDN. `vercel.json` sets the framework to Express so Vercel builds the server instead of treating the project as a static HTML site.
+
+Set `DATABASE_URL`, `SESSION_SECRET`, and `ADMIN_EMAIL` under Project Settings → Environment Variables. Vercel only applies environment variables to deployments built after they are saved, so redeploy after changing them.
 
 ## 13. Conclusion
 

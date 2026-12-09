@@ -1,16 +1,44 @@
 const express = require("express");
 const path = require("node:path");
+const session = require("express-session");
+const SequelizeStore = require("connect-session-sequelize")(session.Store);
+const sequelize = require("./config/database");
 const apiRoutes = require("./routes/api");
 const pageRoutes = require("./routes/pages");
+const authRoutes = require("./routes/auth");
+const adminRoutes = require("./routes/admin");
 
 const app = express();
 
+// Sessions are saved in Postgres because Vercel does not keep server memory between requests.
+const sessionStore = new SequelizeStore({ db: sequelize, checkExpirationInterval: 0 });
+
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+app.set("trust proxy", 1);
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
+app.use(
+    session({
+        secret: process.env.SESSION_SECRET || "dev-only-secret",
+        store: sessionStore,
+        resave: false,
+        saveUninitialized: false,
+        cookie: {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            maxAge: 30 * 60 * 1000
+        }
+    })
+);
+app.use((req, res, next) => {
+    res.locals.user = req.session.user || null;
+    next();
+});
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/api", apiRoutes);
+app.use("/admin", adminRoutes);
+app.use("/", authRoutes);
 app.use("/", pageRoutes);
 
 app.use((error, request, response, next) => {

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | NewStart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <p class="brand"><a href="/">NewStart</a></p>
+        <h1>Create an account</h1>
+        <p>You do not need an account to search. Register only if you want to rate NewStart.</p>
+    </header>
+    <main>
+        <% if (error) { %>
+            <p class="notice"><%= error %></p>
+        <% } %>
+        <form method="POST" action="/register">
+            <label for="name">Name</label>
+            <input id="name" name="name" value="<%= name %>" required>
+
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" value="<%= email %>" required>
+
+            <label for="password">Password (at least 6 characters)</label>
+            <input id="password" name="password" type="password" minlength="6" required>
+
+            <button type="submit">Register</button>
+        </form>
+        <p>Already registered? <a href="/login">Log in</a>.</p>
+    </main>
+</body>
+</html>

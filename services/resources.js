@@ -1,4 +1,5 @@
 const { Resource, toResource } = require("../models/resource");
+const Rating = require("../models/rating");
 
 async function findResource(id) {
     const record = await Resource.findByPk(id);
@@ -7,7 +8,18 @@ async function findResource(id) {
 
 async function getDatabaseResources() {
     const records = await Resource.findAll({ order: [["name", "ASC"]] });
-    return records.map(toResource);
+    const ratings = await Rating.findAll();
+
+    return records.map((record) => {
+        const resource = toResource(record);
+        const stars = ratings.filter((rating) => rating.resourceId === resource.id).map((rating) => rating.stars);
+        const total = stars.reduce((sum, value) => sum + value, 0);
+        resource.rating = {
+            average: stars.length ? (total / stars.length).toFixed(1) : null,
+            count: stars.length
+        };
+        return resource;
+    });
 }
 
 function resourceValues(payload) {

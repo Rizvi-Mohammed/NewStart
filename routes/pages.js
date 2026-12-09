@@ -1,7 +1,9 @@
 const express = require("express");
 const { Resource } = require("../models/resource");
+const Rating = require("../models/rating");
 const { findResource, getDatabaseResources } = require("../services/resources");
 const { guideFor, areaFromPostalCode, filterResources, searchOptions } = require("../services/resource-search");
+const { requireLogin } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -25,7 +27,28 @@ router.get("/resources/:id", async (request, response, next) => {
         next();
         return;
     }
-    response.render("resource-detail", { resource, guide: guideFor(resource.category) });
+
+    const ratings = await Rating.findAll({ where: { resourceId: resource.id } });
+    const total = ratings.reduce((sum, rating) => sum + rating.stars, 0);
+    const user = request.session.user;
+    const mine = user ? ratings.find((rating) => rating.userId === user.id) : null;
+
+    response.render("resource-detail", {
+        resource,
+        guide: guideFor(resource.category),
+        ratingCount: ratings.length,
+        averageRating: ratings.length ? (total / ratings.length).toFixed(1) : null,
+        myStars: mine ? mine.stars : null
+    });
+});
+
+router.post("/resources/:id/rating", requireLogin, async (request, response) => {
+    const stars = Number(request.body.stars);
+    const user = request.session.user;
+    if (user.role !== "admin" && Number.isInteger(stars) && stars >= 1 && stars <= 5) {
+        await Rating.upsert({ userId: user.id, resourceId: request.params.id, stars });
+    }
+    response.redirect(`/resources/${encodeURIComponent(request.params.id)}`);
 });
 
 router.get("/search", async (request, response) => {

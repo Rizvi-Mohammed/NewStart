@@ -35,6 +35,29 @@
             <% if (resource.contact.website !== "Not available") { %>
                 <a class="detail-link" href="<%= resource.contact.website %>" target="_blank" rel="noreferrer">Visit organization website</a>
             <% } %>
+            <div class="rating-box">
+                <p>
+                    <strong>Rating:</strong>
+                    <% if (averageRating) { %>
+                        <%= averageRating %> / 5 (<%= ratingCount %> rating<%= ratingCount === 1 ? "" : "s" %>)
+                    <% } else { %>
+                        No ratings yet
+                    <% } %>
+                </p>
+                <% if (!user) { %>
+                    <p><a href="/login">Log in</a> to rate this service.</p>
+                <% } else if (user.role !== "admin") { %>
+                    <form method="POST" action="/resources/<%= resource.id %>/rating">
+                        <label for="stars">Your rating</label>
+                        <select id="stars" name="stars">
+                            <% for (let i = 5; i >= 1; i--) { %>
+                                <option value="<%= i %>" <%= myStars === i ? "selected" : "" %>><%= i %> star<%= i > 1 ? "s" : "" %></option>
+                            <% } %>
+                        </select>
+                        <button type="submit"><%= myStars ? "Update rating" : "Rate" %></button>
+                    </form>
+                <% } %>
+            </div>
             <details class="travel-section">
                 <summary class="map-button">Map and directions (prototype)</summary>
                 <div class="travel-panel">

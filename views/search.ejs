@@ -98,6 +98,7 @@
                         <div class="badges">
                             <span class="badge"><%= resource.category %></span>
                             <span class="badge budget-badge">Contact organization about cost</span>
+                            <span class="badge rating-badge"><%= resource.rating.count ? `★ ${resource.rating.average} (${resource.rating.count})` : "No ratings yet" %></span>
                         </div>
                         <div class="contact-details">
                             <p>Languages: <%= resource.languages.join(", ") || "Not available" %></p>

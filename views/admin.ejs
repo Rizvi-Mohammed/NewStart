@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | NewStart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <p class="brand"><a href="/">NewStart</a></p>
+        <h1>Admin: manage resources</h1>
+        <p>Logged in as <%= user.email %>.</p>
+    </header>
+    <main>
+        <nav class="admin-tabs">
+            <a href="/admin" class="<%= tab === "list" ? "active" : "" %>">All resources (<%= resources.length %>)</a>
+            <a href="/admin?tab=add" class="<%= tab === "add" ? "active" : "" %>">Add a resource</a>
+            <form method="POST" action="/logout">
+                <button type="submit" class="secondary-button">Log out</button>
+            </form>
+        </nav>
+
+        <% if (tab === "add") { %>
+        <h2>Add a resource</h2>
+        <% if (error) { %>
+            <p class="notice"><%= error %></p>
+        <% } %>
+        <form method="POST" action="/admin/resources">
+            <label for="name">Name</label>
+            <input id="name" name="name" required>
+
+            <label for="category">Category</label>
+            <select id="category" name="category" required>
+                <% categories.forEach((category) => { %>
+                    <option value="<%= category %>"><%= category %></option>
+                <% }) %>
+            </select>
+
+            <label for="description">Description</label>
+            <input id="description" name="description">
+
+            <label for="address">Address</label>
+            <input id="address" name="address">
+
+            <label for="municipality">Area (e.g. Toronto, North York)</label>
+            <input id="municipality" name="municipality">
+
+            <label for="languages">Languages (comma separated)</label>
+            <input id="languages" name="languages" placeholder="English, French">
+
+            <label for="phone">Phone</label>
+            <input id="phone" name="phone">
+
+            <label for="website">Website</label>
+            <input id="website" name="website">
+
+            <button type="submit">Add resource</button>
+        </form>
+        <% } else { %>
+        <h2>All resources</h2>
+        <ul class="resource-list">
+            <% resources.forEach((resource) => { %>
+                <li class="resource-card">
+                    <h3><a href="/resources/<%= resource.id %>"><%= resource.name %></a></h3>
+                    <p><%= resource.category %></p>
+                    <form method="POST" action="/admin/resources/<%= resource.id %>/delete"
+                        onsubmit="return confirm('Remove this resource?');">
+                        <button type="submit" class="secondary-button">Remove</button>
+                    </form>
+                </li>
+            <% }) %>
+        </ul>
+        <% } %>
+    </main>
+</body>
+</html>
