@@ -38,7 +38,8 @@ router.get("/resources/:id", async (request, response, next) => {
         guide: guideFor(resource.category),
         ratingCount: ratings.length,
         averageRating: ratings.length ? (total / ratings.length).toFixed(1) : null,
-        myStars: mine ? mine.stars : null
+        myStars: mine ? mine.stars : null,
+        fromAdmin: request.query.from === "admin" && user?.role === "admin"
     });
 });
 
@@ -63,11 +64,9 @@ router.get("/search", async (request, response) => {
 });
 
 router.post("/search", async (request, response) => {
-    const filters = { ...request.body, keyword: String(request.body.keyword || "").trim() };
+    const filters = { ...request.body };
     const location = areaFromPostalCode(filters.postalCode);
-    const error = filters.mode === "keyword" && !filters.keyword
-        ? "Please enter a keyword to search for a service."
-        : location.error;
+    const error = location.error;
     const resources = await getDatabaseResources();
     const options = searchOptions(resources);
 

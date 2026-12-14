@@ -8,7 +8,7 @@
 </head>
 <body>
     <header>
-        <p class="brand"><a href="/">NewStart</a></p>
+        <%- include("partials/topbar") %>
         <h1>Support for your first steps in Toronto</h1>
         <p>Find community services based on your language, needs, and area.</p>
     </header>
@@ -21,19 +21,7 @@
         <% } %>
 
         <% if (!results) { %>
-            <form class="filter-form" method="post" action="/search">
-                <input type="hidden" name="mode" value="keyword">
-                <div class="field-wide">
-                    <label for="keyword">Already know what you need? Search by keyword</label>
-                    <input id="keyword" name="keyword" value="<%= filters.keyword || "" %>" placeholder="For example: housing, employment, Arabic">
-                </div>
-                <div class="form-actions">
-                    <button type="submit">Search</button>
-                </div>
-            </form>
-
-            <p class="step-label or-divider">OR ANSWER A FEW QUESTIONS</p>
-
+            <p>Answer four quick questions and we will show the services that fit you best.</p>
             <% const selectedLanguage = filters.language === undefined ? "English" : filters.language; %>
             <form class="question-flow" method="post" action="/search">
                 <section class="question-bubble" data-step="1">
@@ -86,7 +74,7 @@
                 </div>
                 <a class="button-link secondary-link" href="/search">Edit selections</a>
             </div>
-            <p id="summary"><%= results.length %> resource(s) found<%= filters.keyword ? ` for "${filters.keyword}"` : ` for ${String(filters.ageGroup || "adult").toLowerCase()} users` %><%= area ? ` in ${area}` : "" %>.</p>
+            <p id="summary"><%= results.length %> resource(s) found for <%= String(filters.ageGroup || "adult").toLowerCase() %> users<%= area ? ` in ${area}` : "" %>.</p>
             <%- include("partials/guide", { guide }) %>
             <% if (!results.length) { %>
                 <p>No matching resources found. Try another category, language, or postal code.</p>

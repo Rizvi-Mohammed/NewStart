@@ -8,7 +8,7 @@
 </head>
 <body>
     <header>
-        <p class="brand"><a href="/">NewStart</a></p>
+        <%- include("partials/topbar") %>
         <h1><%= resource.name %></h1>
         <p><%= resource.category %> service</p>
     </header>
@@ -81,7 +81,11 @@
             </details>
         </article>
         <%- include("partials/guide", { guide }) %>
-        <a class="button-link secondary-link" href="/resources">Back to all resources</a>
+        <% if (fromAdmin) { %>
+            <a class="button-link secondary-link" href="/admin">Back to resource manager</a>
+        <% } else { %>
+            <a class="button-link secondary-link" href="/resources">Back to all resources</a>
+        <% } %>
     </main>
 </body>
 </html>

@@ -139,10 +139,31 @@ test("page and API routes use the resource model after the reorganization", asyn
         const invalidSearch = await fetch(`${base}/search`, {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: "mode=keyword&keyword="
+            body: "postalCode=12345"
         });
         assert.equal(invalidSearch.status, 400);
-        assert.match(await invalidSearch.text(), /Please enter a keyword/);
+        assert.match(await invalidSearch.text(), /Enter a Toronto postal code/);
+        const searchPage = await (await fetch(`${base}/search`)).text();
+        assert.doesNotMatch(searchPage, /Search by keyword/);
+        assert.match(searchPage, /Log in<\/a>/);
+
+        const adminDetail = await (await fetch(`${base}/resources/resource-1?from=admin`, { headers: adminCookie })).text();
+        assert.match(adminDetail, /Signed in as <strong>Admin<\/strong> \(admin\)/);
+        assert.match(adminDetail, /href="\/admin">Back to resource manager/);
+        assert.match(await (await fetch(`${base}/resources/resource-1?from=admin`)).text(), /Back to all resources/);
+
+        assert.match(await (await fetch(`${base}/admin/resources/resource-1/edit`, { headers: adminCookie })).text(), /value="Employment Centre"/);
+        const badEdit = await fetch(`${base}/admin/resources/resource-1`, {
+            method: "POST", headers: { ...form, ...adminCookie }, body: "name=&category=Employment"
+        });
+        assert.equal(badEdit.status, 400);
+        await fetch(`${base}/admin/resources/resource-1`, {
+            method: "POST", headers: { ...form, ...adminCookie }, redirect: "manual",
+            body: "name=Employment Hub&category=Employment&languages=English, Arabic"
+        });
+        assert.equal(records.get("resource-1").values.name, "Employment Hub");
+        assert.deepEqual(records.get("resource-1").values.languages, ["English", "Arabic"]);
+        assert.equal(records.get("resource-1").values.eligibility, "Newcomers");
 
         const invalidCreate = await fetch(`${base}/api/resources`, {
             method: "POST",
