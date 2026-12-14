@@ -11,13 +11,15 @@ The website is developed using Node.js, Express.js, EJS, and Sequelize. It reads
 ### Main Features
 
 - Browse all available community resources.
-- Search for resources using keywords.
+- Answer a 4-step questionnaire (language, need, postal code, age group) to get matching services.
 - Filter resources by category.
 - Filter resources by language.
 - Filter resources by municipality or neighbourhood.
 - Sort resources alphabetically by name.
 - View detailed information about individual organizations.
-- Access resource information through REST API endpoints.
+- Log in from any page; the header always shows who is signed in.
+- Admins can add, edit, and remove resources.
+- Access resource information through REST API endpoints (Postman collection included).
 - Display dynamic webpages using EJS templates.
 
 ## 2. Team Members
@@ -133,7 +135,9 @@ npm run setup-auth
 Searching and browsing never require an account.
 
 - **Normal users** register at `/register`, log in, and rate any service from 1 to 5 stars on its detail page. Each user has one rating per service and can change it. The service's average rating is shown on that page.
-- **Admin**: whoever registers with `ADMIN_EMAIL` is the admin. After logging in, the admin is taken to `/admin`, which has two tabs: a list of all resources (with Remove buttons) and a form to add a resource. Admins do not rate services.
+- **Admin**: whoever registers with `ADMIN_EMAIL` is the admin. After logging in, the admin is taken to `/admin`, which lists all resources (with Edit and Remove buttons) and has a form to add a resource. Opening a resource from the admin list keeps a "Back to resource manager" link. Admins do not rate services.
+
+The header on every page shows Log in / Register, or "Signed in as <name>" with a Log out button.
 
 Passwords are hashed with bcrypt. Sessions are stored in Postgres with `express-session`, so logins keep working on Vercel.
 
@@ -178,6 +182,14 @@ API routes allow users or external applications to retrieve community resource i
 | DELETE      | `/api/resources/:id` | Deletes a resource.                            |
 
 The write routes (POST, PUT, DELETE) require an admin login and return `401` otherwise.
+
+#### Postman collection
+
+`postman/NewStart.postman_collection.json` contains every API route plus error cases (404, 400, 401) and an admin login, each with tests. Import it into Postman, set `adminPassword` in the collection variables, and run the whole collection. `baseUrl` defaults to the deployed site; change it to `http://localhost:3000` for local testing. It can also be run from the terminal:
+
+```
+npx newman run postman/NewStart.postman_collection.json --env-var "adminPassword=<password>"
+```
 
 #### API Route Details
 
@@ -264,17 +276,19 @@ EJS routes render dynamic HTML pages using the templates stored in the `views` d
 | ----------- | ----------------- | --------------------- | --------------------------------------------------------- |
 | GET         | `/`               | `home.ejs`            | Displays the homepage and total resource count.           |
 | GET         | `/resources`      | `resources.ejs`       | Displays all resources and available filters.             |
-| GET         | `/resources/:id`  | `resource-detail.ejs` | Displays detailed information about a selected resource.  |
-| GET         | `/search`         | `search.ejs`          | Displays the search page.                                 |
-| POST        | `/search`         | `search.ejs`          | Processes keyword searches or the 4-step finder (language, category, postal code, age group) and displays matching results. |
+| GET         | `/resources/:id`  | `resource-detail.ejs` | Displays detailed information about a selected resource. `?from=admin` shows a link back to the admin page. |
+| GET         | `/search`         | `search.ejs`          | Displays the 4-step questionnaire.                        |
+| POST        | `/search`         | `search.ejs`          | Processes the 4-step finder (language, category, postal code, age group) and displays matching results. |
 | GET         | Any unmatched URL | `404.ejs`             | Displays the not-found webpage.                           |
 | GET/POST    | `/register`       | `register.ejs`        | Creates an account.                                       |
 | GET/POST    | `/login`          | `login.ejs`           | Logs in and starts a session.                             |
 | POST        | `/logout`         | –                     | Ends the session.                                         |
 | GET         | `/dashboard`      | `dashboard.ejs`       | Logged-in user's account page (login required).           |
 | POST        | `/resources/:id/rating` | –               | Saves the user's 1–5 star rating for one service.         |
-| GET         | `/admin`          | `admin.ejs`           | Admin page with two tabs: all resources (`/admin`) and add a resource (`/admin?tab=add`). |
+| GET         | `/admin`          | `admin.ejs`           | Admin page: all resources (`/admin`) and add a resource (`/admin?tab=add`). |
 | POST        | `/admin/resources`| –                     | Adds a resource (admin only).                             |
+| GET         | `/admin/resources/:id/edit` | `admin.ejs` | Edit form pre-filled with the resource (admin only).      |
+| POST        | `/admin/resources/:id` | –                | Saves the edited resource (admin only).                   |
 | POST        | `/admin/resources/:id/delete` | –         | Removes a resource (admin only).                          |
 
 #### EJS Route Details
@@ -315,17 +329,17 @@ If the resource is not found, the application displays the 404 page.
 
 **4. GET /search**
 
-Displays the search page with the available category, language, and area options.
+Displays the 4-step questionnaire (language, what you need, postal code, age group).
 
 **5. POST /search**
 
-Processes the search form submitted by the user.
+Processes the questionnaire submitted by the user.
 
 The application:
 
-- Checks whether a keyword was entered.
-- Returns an error if the keyword is empty.
-- Searches the resource dataset.
+- Checks that the postal code is a valid Toronto postal code (or blank).
+- Returns the form with an error message if it is not.
+- Filters the resources by the selected answers.
 - Displays matching results using the EJS search template.
 
 **6. GET Any Unmatched URL**
@@ -482,6 +496,9 @@ The application includes error handling for different situations.
 | ------------------------------ | ------------------------- | ------------------------------------ |
 | Resource not found through API | 404                       | JSON error message                   |
 | Missing keyword in API search  | 400                       | JSON error message                   |
+| Invalid postal code in finder  | 400                       | Form re-shown with a message         |
+| Missing name/category (create/edit) | 400                  | JSON error or form message           |
+| Admin route without login      | 401 (API) / redirect      | JSON error or redirect to `/login`   |
 | Invalid API endpoint           | 404                       | API route not found                  |
 | Invalid webpage URL            | 404                       | Custom 404 EJS page                  |
 | Database connection failure    | Application startup error | Error message describing the problem |
@@ -523,6 +540,9 @@ NewStart/
 ├── tests/
 │   └── app.test.js       (route tests with a mocked database)
 │
+├── postman/
+│   └── NewStart.postman_collection.json
+│
 ├── views/
 │   ├── home.ejs
 │   ├── resources.ejs
@@ -530,7 +550,8 @@ NewStart/
 │   ├── search.ejs
 │   ├── 404.ejs
 │   └── partials/
-│       └── guide.ejs
+│       ├── guide.ejs
+│       └── topbar.ejs    (header with login status)
 │
 ├── public/
 │   └── css/
@@ -550,7 +571,7 @@ Run `npm test` for route tests. These use an in-memory model stub and do not wri
 
 ## 12. Deployment (Vercel)
 
-The app is deployed with Vercel's GitHub integration:
+The app is deployed with Vercel's GitHub integration at **https://newstart-nine.vercel.app/**:
 
 - Every push or merge to `main` deploys to production automatically.
 - Every other branch and pull request gets its own preview URL.

@@ -8,66 +8,75 @@
 </head>
 <body>
     <header>
-        <p class="brand"><a href="/">NewStart</a></p>
+        <%- include("partials/topbar") %>
         <h1>Admin: manage resources</h1>
-        <p>Logged in as <%= user.email %>.</p>
+        <p>Add, edit, or remove the services shown on NewStart.</p>
     </header>
     <main>
         <nav class="admin-tabs">
             <a href="/admin" class="<%= tab === "list" ? "active" : "" %>">All resources (<%= resources.length %>)</a>
             <a href="/admin?tab=add" class="<%= tab === "add" ? "active" : "" %>">Add a resource</a>
-            <form method="POST" action="/logout">
-                <button type="submit" class="secondary-button">Log out</button>
-            </form>
+            <% if (tab === "edit") { %>
+                <a href="/admin/resources/<%= editing.id %>/edit" class="active">Edit resource</a>
+            <% } %>
         </nav>
 
-        <% if (tab === "add") { %>
-        <h2>Add a resource</h2>
+        <% if (tab === "add" || tab === "edit") { %>
+        <% const item = editing || {}; %>
+        <h2><%= tab === "edit" ? `Edit: ${item.name || "resource"}` : "Add a resource" %></h2>
         <% if (error) { %>
             <p class="notice"><%= error %></p>
         <% } %>
-        <form method="POST" action="/admin/resources">
+        <form method="POST" action="<%= tab === "edit" ? `/admin/resources/${item.id}` : "/admin/resources" %>">
             <label for="name">Name</label>
-            <input id="name" name="name" required>
+            <input id="name" name="name" value="<%= item.name || "" %>" required>
 
             <label for="category">Category</label>
             <select id="category" name="category" required>
                 <% categories.forEach((category) => { %>
-                    <option value="<%= category %>"><%= category %></option>
+                    <option value="<%= category %>" <%= item.category === category ? "selected" : "" %>><%= category %></option>
                 <% }) %>
             </select>
 
             <label for="description">Description</label>
-            <input id="description" name="description">
+            <textarea id="description" name="description" rows="5"><%= item.description || "" %></textarea>
 
             <label for="address">Address</label>
-            <input id="address" name="address">
+            <input id="address" name="address" value="<%= item.address || "" %>">
 
             <label for="municipality">Area (e.g. Toronto, North York)</label>
-            <input id="municipality" name="municipality">
+            <input id="municipality" name="municipality" value="<%= item.municipality || "" %>">
 
             <label for="languages">Languages (comma separated)</label>
-            <input id="languages" name="languages" placeholder="English, French">
+            <input id="languages" name="languages" placeholder="English, French" value="<%= (item.languages || []).join(", ") %>">
 
             <label for="phone">Phone</label>
-            <input id="phone" name="phone">
+            <input id="phone" name="phone" value="<%= item.phone || "" %>">
 
             <label for="website">Website</label>
-            <input id="website" name="website">
+            <input id="website" name="website" value="<%= item.website || "" %>">
 
-            <button type="submit">Add resource</button>
+            <div class="form-buttons">
+                <button type="submit"><%= tab === "edit" ? "Save changes" : "Add resource" %></button>
+                <% if (tab === "edit") { %>
+                    <a class="button-link secondary-link" href="/admin">Cancel</a>
+                <% } %>
+            </div>
         </form>
         <% } else { %>
         <h2>All resources</h2>
         <ul class="resource-list">
             <% resources.forEach((resource) => { %>
                 <li class="resource-card">
-                    <h3><a href="/resources/<%= resource.id %>"><%= resource.name %></a></h3>
+                    <h3><a href="/resources/<%= resource.id %>?from=admin"><%= resource.name %></a></h3>
                     <p><%= resource.category %></p>
-                    <form method="POST" action="/admin/resources/<%= resource.id %>/delete"
-                        onsubmit="return confirm('Remove this resource?');">
-                        <button type="submit" class="secondary-button">Remove</button>
-                    </form>
+                    <div class="admin-actions">
+                        <a class="detail-link" href="/admin/resources/<%= resource.id %>/edit">Edit</a>
+                        <form method="POST" action="/admin/resources/<%= resource.id %>/delete"
+                            onsubmit="return confirm('Remove this resource?');">
+                            <button type="submit" class="secondary-button">Remove</button>
+                        </form>
+                    </div>
                 </li>
             <% }) %>
         </ul>
