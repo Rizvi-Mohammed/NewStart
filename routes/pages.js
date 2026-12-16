@@ -2,7 +2,7 @@ const express = require("express");
 const { Resource } = require("../models/resource");
 const Rating = require("../models/rating");
 const { findResource, getDatabaseResources } = require("../services/resources");
-const { guideFor, areaFromPostalCode, filterResources, searchOptions } = require("../services/resource-search");
+const { guideFor, areaFromPostalCode, filterResources, searchOptions, sortResources } = require("../services/resource-search");
 const { requireLogin } = require("../middleware/auth");
 
 const router = express.Router();
@@ -14,7 +14,7 @@ router.get("/", async (request, response) => {
 router.get("/resources", async (request, response) => {
     const resources = await getDatabaseResources();
     response.render("resources", {
-        resources: filterResources(resources, request.query),
+        resources: sortResources(filterResources(resources, request.query), request.query.sort),
         filters: request.query,
         guide: guideFor(request.query.category),
         ...searchOptions(resources)

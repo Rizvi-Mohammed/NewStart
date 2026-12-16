@@ -41,6 +41,14 @@
                     <% }) %>
                 </select>
             </div>
+            <div>
+                <label for="sort">Sort by</label>
+                <select id="sort" name="sort">
+                    <% [["", "Default"], ["name-asc", "Name (A–Z)"], ["name-desc", "Name (Z–A)"], ["rating-desc", "Rating (high to low)"], ["rating-asc", "Rating (low to high)"]].forEach(([value, label]) => { %>
+                        <option value="<%= value %>" <%= (filters.sort || "") === value ? "selected" : "" %>><%= label %></option>
+                    <% }) %>
+                </select>
+            </div>
             <div class="form-actions">
                 <button type="submit">Apply filters</button>
             </div>
