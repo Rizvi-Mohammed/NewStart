@@ -214,3 +214,18 @@ test("page and API routes use the resource model after the reorganization", asyn
         await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }
 });
+
+test("sortResources orders by name and rating", () => {
+    const { sortResources } = require("../services/resource-search");
+    const list = [
+        { name: "Beta", rating: { average: "3.0" } },
+        { name: "Alpha", rating: { average: null } },
+        { name: "Gamma", rating: { average: "4.5" } }
+    ];
+    const names = (sort) => sortResources(list, sort).map((resource) => resource.name);
+    assert.deepEqual(names("name-asc"), ["Alpha", "Beta", "Gamma"]);
+    assert.deepEqual(names("name-desc"), ["Gamma", "Beta", "Alpha"]);
+    assert.deepEqual(names("rating-desc"), ["Gamma", "Beta", "Alpha"]);
+    assert.deepEqual(names("rating-asc"), ["Alpha", "Beta", "Gamma"]);
+    assert.equal(sortResources(list, "bogus"), list);
+});

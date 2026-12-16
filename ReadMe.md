@@ -15,7 +15,7 @@ The website is developed using Node.js, Express.js, EJS, and Sequelize. It reads
 - Filter resources by category.
 - Filter resources by language.
 - Filter resources by municipality or neighbourhood.
-- Sort resources alphabetically by name.
+- Sort the resources page by name (A–Z / Z–A) or rating (high to low / low to high).
 - View detailed information about individual organizations.
 - Log in from any page; the header always shows who is signed in.
 - Admins can add, edit, and remove resources.
@@ -38,6 +38,7 @@ The website is developed using Node.js, Express.js, EJS, and Sequelize. It reads
 | Express.js | Server-side framework and routing |
 | Sequelize | PostgreSQL ORM for database models and CRUD |
 | EJS        | Dynamic webpage rendering         |
+| Helmet     | Security headers (CSP, HSTS, etc.) |
 | JavaScript | Application functionality         |
 | HTML5      | Website structure                 |
 | CSS3       | Website styling                   |
@@ -140,6 +141,8 @@ Searching and browsing never require an account.
 The header on every page shows Log in / Register, or "Signed in as <name>" with a Log out button.
 
 Passwords are hashed with bcrypt. Sessions are stored in Postgres with `express-session`, so logins keep working on Vercel.
+
+Helmet adds security headers (Content-Security-Policy, HSTS, X-Content-Type-Options, etc.) to every response. Because the CSP blocks inline scripts, page JavaScript lives in `public/js/` (for example, `admin.js` handles the Remove confirmation).
 
 ### Step 5: Start the application
 
@@ -484,7 +487,7 @@ Users can search and filter resources using:
 - **Category:** Finds resources belonging to a selected category.
 - **Language:** Finds organizations offering a selected language.
 - **Area:** Filters resources by municipality or neighbourhood.
-- **Sorting:** Arranges results alphabetically by organization name when `sort=name` is selected.
+- **Sorting:** The API arranges results alphabetically when `sort=name` is set. The `/resources` page also accepts `sort=name-asc`, `name-desc`, `rating-desc`, or `rating-asc` (unrated services are listed last when sorting by highest rating).
 
 `services/resource-search.js` builds category, language, and municipality options from the database-backed results and static guides. Filtering currently happens in application memory after reading the records.
 

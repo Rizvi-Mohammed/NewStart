@@ -89,4 +89,20 @@ function searchOptions(resources) {
     };
 }
 
-module.exports = { guideFor, areaFromPostalCode, normalized, filterResources, searchOptions };
+function ratingValue(resource) {
+    return resource.rating && resource.rating.average !== null ? Number(resource.rating.average) : -1;
+}
+
+const sorters = {
+    "name-asc": (a, b) => a.name.localeCompare(b.name),
+    "name-desc": (a, b) => b.name.localeCompare(a.name),
+    "rating-desc": (a, b) => ratingValue(b) - ratingValue(a) || a.name.localeCompare(b.name),
+    "rating-asc": (a, b) => ratingValue(a) - ratingValue(b) || a.name.localeCompare(b.name)
+};
+
+function sortResources(records, sort) {
+    const compare = sorters[sort];
+    return compare ? [...records].sort(compare) : records;
+}
+
+module.exports = { guideFor, areaFromPostalCode, normalized, filterResources, searchOptions, sortResources };
